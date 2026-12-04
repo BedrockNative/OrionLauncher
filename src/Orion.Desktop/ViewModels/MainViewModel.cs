@@ -23,6 +23,8 @@ public partial class MainViewModel : ObservableObject
     private bool startupServicesEnabled;
     private readonly CancellationTokenSource startupServices = new();
     private readonly Dictionary<Guid, CancellationTokenSource> games = [];
+    private readonly Dictionary<Guid, Task> gameTasks = [];
+    private bool sessionPromptOpen;
     private readonly HashSet<Task> activeTasks = [];
     private CancellationTokenSource? operation;
     private List<InstanceCardViewModel> allInstances = [];
@@ -111,6 +113,7 @@ public partial class MainViewModel : ObservableObject
         Status = Text["Ready"];
         AccountStatus = Text["AccountsUnknown"];
         services.Downloads.Changed += DownloadChanged;
+        services.XodusSessions.SessionExpired += XodusSessionExpired;
         Downloads.CollectionChanged += (_, _) => OnPropertyChanged(nameof(DownloadsEmpty));
     }
 
@@ -219,6 +222,36 @@ public partial class MainViewModel : ObservableObject
         RequireNoGames(); InvalidateAccounts(); await services.Account.LogoutAsync(Reporter(), ct);
         SetAccounts([]);
     });
+
+    [RelayCommand] private Task RenewSignInAsync() => WorkAsync(async ct =>
+    {
+        RequireNoGames(); InvalidateAccounts(); await services.Account.RenewSignInAsync(Reporter(), ct);
+        SetAccounts(await services.Account.RefreshAsync(Reporter(), ct));
+    });
+
+    // Raised on a service output thread while a game is usually starting.
+    private void XodusSessionExpired(string? accountId) => Dispatcher.UIThread.Post(() => _ = PromptSessionRenewalAsync());
+
+    private async Task PromptSessionRenewalAsync()
+    {
+        if (stopping || sessionPromptOpen) return;
+        sessionPromptOpen = true;
+        try
+        {
+            AccountStatus = Text["SessionExpired"];
+            AttentionRequested?.Invoke();
+            var running = games.Count != 0;
+            if (!await dialogs.ConfirmAsync(Text["SessionExpiredTitle"], Text[running ? "SessionExpiredRunning" : "SessionExpiredText"],
+                    Text["SignInAgain"], Text["Later"]) || stopping) return;
+            // Signing in again restarts every Xodus service, so the user chose to close the
+            // games that cannot reach Microsoft services anyway.
+            foreach (var game in games.Values) game.Cancel();
+            try { await Task.WhenAll(gameTasks.Values.ToArray()); }
+            catch (Exception) { /* PlayAsync reports each game's outcome. */ }
+            await RenewSignInAsync();
+        }
+        finally { sessionPromptOpen = false; }
+    }
 
     [RelayCommand] private Task RefreshAccountsAsync() => WorkAsync(async ct =>
     {
@@ -405,16 +438,20 @@ public partial class MainViewModel : ObservableObject
         Error = null;
         if (card.Instance.LaunchOptions.ShowLogOnLaunch) await ShowInstanceLogAsync(card);
         var task = services.Instances.PlayAsync(card.Instance.Id, Reporter(), cancellation.Token);
-        activeTasks.Add(task);
+        activeTasks.Add(task); gameTasks[card.Instance.Id] = task;
+        var sessionExpired = false;
         try { await task; Status = Text["Ready"]; }
         catch (OperationCanceledException) { Status = Text["Ready"]; }
+        catch (XodusSessionExpiredException) { sessionExpired = true; Status = Text["Ready"]; }
         catch (Exception ex) { await ShowInstanceLogAsync(card); SetError(ex); }
         finally
         {
-            activeTasks.Remove(task); games.Remove(card.Instance.Id); card.Running = false;
+            activeTasks.Remove(task); gameTasks.Remove(card.Instance.Id); games.Remove(card.Instance.Id); card.Running = false;
             foreach (var current in allInstances.Where(c => c.Instance.Id == card.Instance.Id)) current.Running = false;
             LaunchEditor?.RefreshState();
         }
+        // Prompt only after this game left the running set; renewal waits for running games.
+        if (sessionExpired) await PromptSessionRenewalAsync();
     }
 
     public void Stop(Guid id) { if (games.TryGetValue(id, out var ct)) ct.Cancel(); }
@@ -445,6 +482,7 @@ public partial class MainViewModel : ObservableObject
         Log.Close();
         dialogs.CloseLogWindows();
         services.Downloads.Changed -= DownloadChanged;
+        services.XodusSessions.SessionExpired -= XodusSessionExpired;
         await services.Downloads.PauseAsync();
         operation?.Cancel(); foreach (var game in games.Values) game.Cancel();
         try { await Task.WhenAll(activeTasks.ToArray()); } catch (Exception) { /* Callers report their operation failures. */ }

@@ -15,7 +15,11 @@ public sealed class XodusService(AppPaths paths, XodusEnvironment environment, P
     private Task? observation;
     private CancellationTokenSource? lifetime;
     private string? serviceExecutable;
+    private int sessionExpired;
     public event Action<string>? OutputReceived;
+    /// <summary>Raised once per service process when Xodus reports an unusable Microsoft session.</summary>
+    public event Action? SessionExpiredDetected;
+    public bool SessionExpired => Volatile.Read(ref sessionExpired) == 1;
 
     // Startup can be requested by the UI before Play. Keep process creation and
     // the service's long-lived output observer off the dispatcher as well.
@@ -34,12 +38,14 @@ public sealed class XodusService(AppPaths paths, XodusEnvironment environment, P
             if (await IsListeningAsync(ct)) throw new IOException("Orion's private Xodus socket is already in use.");
             if (File.Exists(environment.SocketPath)) File.Delete(environment.SocketPath);
             lifetime = new CancellationTokenSource();
+            // A new process re-reads stored credentials, so it starts without the previous verdict.
+            Volatile.Write(ref sessionExpired, 0);
             process = Process.Start((runner ?? new ProcessRunner()).OwnedStartInfo(new(
                 executable, [], paths.XodusProfile, environment.Create())))
                 ?? throw new IOException("Could not start isolated Xodus.");
             serviceExecutable = executable;
             observation = ProcessRunner.ObserveAsync(process, Path.Combine(paths.Logs, "xodus-service.log"), lifetime.Token,
-                text => OutputReceived?.Invoke(text));
+                Observe);
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             // Secret Service allows up to five minutes for its native password
             // prompt. Do not kill Xodus while the user is still unlocking it.
@@ -59,6 +65,13 @@ public sealed class XodusService(AppPaths paths, XodusEnvironment environment, P
             catch { await StopAsync(); throw; }
         }
         finally { gate.Release(); }
+    }
+
+    private void Observe(string text)
+    {
+        OutputReceived?.Invoke(text);
+        if (XodusSessionHealth.IndicatesExpiredSession(text) && Interlocked.Exchange(ref sessionExpired, 1) == 0)
+            SessionExpiredDetected?.Invoke();
     }
 
     private async Task<bool> IsListeningAsync(CancellationToken ct)

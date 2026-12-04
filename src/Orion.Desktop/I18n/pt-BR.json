@@ -331,5 +331,11 @@
   "RuntimeChecking": "Verificando atualizações dos runtimes…",
   "RuntimeUpdatesAvailable": "Atualizações de runtimes disponíveis:",
   "RuntimeUpToDate": "Xodus e WineGDK estão atualizados.",
-  "RuntimeCheckFailed": "Não foi possível verificar atualizações de:"
+  "RuntimeCheckFailed": "Não foi possível verificar atualizações de:",
+  "SessionExpired": "Sua sessão Microsoft expirou. Entre novamente para jogar online.",
+  "SessionExpiredTitle": "Entrar novamente",
+  "SessionExpiredText": "O Xodus não conseguiu renovar sua sessão Microsoft, então o Minecraft não consegue fazer login. O Orion vai sair da conta neste perfil e abrir o login da Microsoft. As outras contas salvas também precisarão entrar de novo. Os jogos instalados serão mantidos.",
+  "SessionExpiredRunning": "O Xodus não conseguiu renovar sua sessão Microsoft, então o Minecraft não consegue fazer login. Para entrar novamente, o Orion vai fechar os jogos em execução, sair da conta neste perfil e abrir o login da Microsoft. As outras contas salvas também precisarão entrar de novo. Os jogos instalados serão mantidos.",
+  "SignInAgain": "Entrar novamente",
+  "Later": "Agora não"
 }

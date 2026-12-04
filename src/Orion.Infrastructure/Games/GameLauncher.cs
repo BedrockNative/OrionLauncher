@@ -61,6 +61,8 @@ public sealed class GameLauncher(AppPaths paths, RuntimeManager runtimes, Proces
             Checkpoint("Account selection");
             var session = await sessions.GetAsync(xodus, accountId, cancellationToken);
             journal.AttachService(session.Service);
+            // A reused service already rejected this session; starting the game would only fail to sign in.
+            if (session.Service.SessionExpired) throw new XodusSessionExpiredException();
             Checkpoint("Xodus service ready");
             XodusGameCommands.RequirePurchaseApi(xodus);
             XodusGameCommands.RequireLaunchArgumentsApi(xodus, options);
