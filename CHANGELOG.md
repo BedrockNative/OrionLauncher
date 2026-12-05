@@ -1,8 +1,8 @@
 # Changelog
 
-## 1.0.5 (in development)
+## 1.0.5
 
-Expired Microsoft sessions are detected and Orion asks to sign in again:
+Sign in again when the Microsoft session expires, PlayStation controller support and Arch Linux package recipes:
 [English](docs/en_US/changelog/release/v1.0.5.md) ·
 [Português (Brasil)](docs/pt_BR/changelog/release/v1.0.5.md).
 
