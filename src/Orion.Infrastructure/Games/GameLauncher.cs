@@ -71,7 +71,12 @@ public sealed class GameLauncher(AppPaths paths, RuntimeManager runtimes, Proces
             var rtxActive = rtx.PrepareLaunchUnderLease(instance.Id, progress, cancellationToken,
                 (stage, duration) => { if (verbose) ProcessLog.Event(journal.Path, "RTX timing", $"{stage}: {duration.TotalMilliseconds:F1} ms"); });
             Checkpoint("RTX validation and preferences");
-            var env = session.Environment.Create(paths.Prefix(instance.Id));
+            var prefix = paths.Prefix(instance.Id);
+            var env = session.Environment.Create(prefix);
+            // This instance's private wineserver is stopped here, under the activity lease.
+            if (WineControllerSupport.Ensure(prefix))
+                ProcessLog.Event(journal.Path, "Controllers", "Enabled SDL gamepad mapping for PlayStation controllers in this Wine prefix.");
+            Checkpoint("Controller support");
             var explicitNgx = options.Environment.TryGetValue("NVIDIA_WINE_DLL_DIR", out var configuredNgx)
                 ? configuredNgx : Environment.GetEnvironmentVariable("NVIDIA_WINE_DLL_DIR");
             var ngxDirectory = rtxActive ? RtxRuntimeEnvironment.FindDriverDirectory(explicitNgx) : null;
@@ -140,6 +145,9 @@ public sealed class GameLauncher(AppPaths paths, RuntimeManager runtimes, Proces
                 // Xodus has observed the game process exit. Stop this private prefix's
                 // remaining desktop helpers, then retain wineserver -w for cleanup.
                 await WineServer.StopAsync(runner, env["WINESERVER"]!, game, env, log);
+                // A prefix created by this session can be configured now that Wine saved it.
+                if (WineControllerSupport.Ensure(prefix))
+                    ProcessLog.Event(log, "Controllers", "Enabled SDL gamepad mapping for PlayStation controllers; it applies from the next launch.");
                 await diagnostics.DisposeAsync();
                 if (diagnostics.HasUnhandledException)
                     throw new IOException($"Wine reported an unhandled exception during the game session, even though the launch process returned success. See {log}");
