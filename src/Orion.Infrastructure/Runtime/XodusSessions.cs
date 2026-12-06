@@ -20,6 +20,8 @@ public sealed class XodusSessions(AppPaths paths, ProcessRunner runner) : IAsync
     private readonly Dictionary<string, Entry> sessions = new(StringComparer.Ordinal);
     private bool disposed;
     private Task? disposal;
+    /// <summary>Raised from a service output thread with the affected account (null: the profile's current account).</summary>
+    public event Action<string?>? SessionExpired;
 
     public async Task<XodusSession> GetAsync(RuntimeInstallation runtime, string? accountId, CancellationToken ct)
     {
@@ -37,6 +39,7 @@ public sealed class XodusSessions(AppPaths paths, ProcessRunner runner) : IAsync
                 // Stable, short socket names do not reveal the account identifier.
                 var environment = XodusEnvironment.ForAccount(paths, accountId);
                 entry = new(new(environment, new(paths, environment, runner)));
+                entry.Session.Service.SessionExpiredDetected += () => SessionExpired?.Invoke(accountId);
                 sessions.Add(key, entry);
             }
             session = entry.Session;

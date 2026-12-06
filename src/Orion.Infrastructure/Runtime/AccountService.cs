@@ -117,6 +117,14 @@ public sealed class AccountService(AppPaths paths, RuntimeManager runtimes, Proc
     public Task LoginAsync(IProgress<OperationProgress>? progress, CancellationToken ct) => RunAsync("login", progress, ct);
     public Task LogoutAsync(IProgress<OperationProgress>? progress, CancellationToken ct) => RunAsync("logout", progress, ct);
 
+    /// <summary>Renews an expired Microsoft session. Xodus only re-authenticates the device when its
+    /// token is missing, and signing out is the only CLI operation that removes it.</summary>
+    public async Task RenewSignInAsync(IProgress<OperationProgress>? progress, CancellationToken ct)
+    {
+        await RunAsync("logout", progress, ct);
+        await RunAsync("login", progress, ct);
+    }
+
     private async Task RunAsync(string action, IProgress<OperationProgress>? progress, CancellationToken ct)
     {
         var xodus = await runtimes.EnsureAsync(RuntimeDefinition.Xodus, progress, ct);

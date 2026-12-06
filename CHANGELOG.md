@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.5
+
+Sign in again when the Microsoft session expires, PlayStation controller support and Arch Linux package recipes:
+[English](docs/en_US/changelog/release/v1.0.5.md) ·
+[Português (Brasil)](docs/pt_BR/changelog/release/v1.0.5.md).
+
 ## 1.0.4
 
 Minecraft 1.26.62 installation fix, version upgrades in instance settings and compact progress logs:
