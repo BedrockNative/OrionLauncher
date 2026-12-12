@@ -334,7 +334,7 @@
   "RuntimeCheckFailed": "Não foi possível verificar atualizações de:",
   "SessionExpired": "Sua sessão Microsoft expirou. Entre novamente para jogar online.",
   "SessionExpiredTitle": "Entrar novamente",
-  "SessionExpiredText": "O Xodus não conseguiu renovar sua sessão Microsoft, então o Minecraft não consegue fazer login. O Orion vai sair da conta neste perfil e abrir o login da Microsoft. As outras contas salvas também precisarão entrar de novo. Os jogos instalados serão mantidos.",
+  "SessionRenewing": "Sua sessão Microsoft foi recusada. O Orion está saindo da conta neste perfil e abrindo o login da Microsoft para renová-la. As outras contas salvas também precisarão entrar de novo; os jogos instalados são mantidos.",
   "SessionExpiredRunning": "O Xodus não conseguiu renovar sua sessão Microsoft, então o Minecraft não consegue fazer login. Para entrar novamente, o Orion vai fechar os jogos em execução, sair da conta neste perfil e abrir o login da Microsoft. As outras contas salvas também precisarão entrar de novo. Os jogos instalados serão mantidos.",
   "SignInAgain": "Entrar novamente",
   "Later": "Agora não"

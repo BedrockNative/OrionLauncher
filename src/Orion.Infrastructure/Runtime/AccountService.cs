@@ -122,10 +122,21 @@ public sealed class AccountService(AppPaths paths, RuntimeManager runtimes, Proc
     public async Task RenewSignInAsync(IProgress<OperationProgress>? progress, CancellationToken ct)
     {
         await RunAsync("logout", progress, ct);
-        await RunAsync("login", progress, ct);
+        try { await RunAsync("login", progress, ct); return; }
+        catch (XodusSessionExpiredException) { }
+        // A fresh device token was rejected too: also discard the device license so
+        // Xodus registers a new device. Deleting the profile folder does not do this,
+        // because its keyring entries are scoped by the unchanged profile path.
+        await RunAsync("logout", progress, ct, "--device");
+        try { await RunAsync("login", progress, ct); }
+        catch (XodusSessionExpiredException)
+        {
+            // Report the failure instead of offering the same renewal again.
+            throw new InvalidOperationException($"Microsoft still rejected the sign-in after registering a new device. See {Path.Combine(paths.Logs, "account.log")}");
+        }
     }
 
-    private async Task RunAsync(string action, IProgress<OperationProgress>? progress, CancellationToken ct)
+    private async Task RunAsync(string action, IProgress<OperationProgress>? progress, CancellationToken ct, params string[] options)
     {
         var xodus = await runtimes.EnsureAsync(RuntimeDefinition.Xodus, progress, ct);
         // Saved-account services are pinned by XODUS_ACCOUNT_ID. Adding an account
@@ -134,7 +145,16 @@ public sealed class AccountService(AppPaths paths, RuntimeManager runtimes, Proc
         // Only the unpinned management service follows the profile's default account.
         await service.ResetAsync(ct);
         progress?.Report(new(action == "login" ? "Complete any desktop keyring prompt, then sign in through the Xodus window" : "Signing out of the Orion profile"));
-        await runner.RunAsync(new(RuntimeManager.FindExecutable(xodus.Directory, "xodus-cli"), [action],
-            paths.XodusProfile, environment.Create()), Path.Combine(paths.Logs, "account.log"), ct);
+        var rejected = false;
+        try
+        {
+            await runner.RunAsync(new(RuntimeManager.FindExecutable(xodus.Directory, "xodus-cli"), [action, .. options],
+                paths.XodusProfile, environment.Create()), Path.Combine(paths.Logs, "account.log"), ct,
+                text => { if (XodusSessionHealth.IndicatesRejectedLogin(text)) Volatile.Write(ref rejected, true); });
+        }
+        catch (ProcessFailureException) when (action == "login" && Volatile.Read(ref rejected))
+        {
+            throw new XodusSessionExpiredException();
+        }
     }
 }

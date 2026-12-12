@@ -10,6 +10,13 @@ public static class XodusSessionHealth
     public static bool IndicatesExpiredSession(string output) =>
         output.Contains("Exchange token supports only singular token", StringComparison.Ordinal)
         && output.Contains("Fault", StringComparison.Ordinal);
+
+    // `xodus-cli login` reuses the stored device token too. When Microsoft
+    // rejects it, the fault response has no WS-Addressing Action header and the
+    // CLI panics while deserializing it, so retrying the same sign-in cannot work.
+    public static bool IndicatesRejectedLogin(string output) =>
+        output.Contains("failed to login", StringComparison.Ordinal)
+        && output.Contains("missing field `wsa:Action`", StringComparison.Ordinal);
 }
 
 /// <summary>The Microsoft session used by Xodus expired; the user must sign in again.</summary>
