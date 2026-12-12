@@ -24,6 +24,18 @@
               <CheckBox Content="{Binding Text[Background]}" IsChecked="{Binding KeepInBackground}" />
             </StackPanel>
           </Border>
+          <Border x:Name="LauncherUpdateCard" Classes="panel" Margin="0,0,8,0" VerticalAlignment="Top">
+              <StackPanel Spacing="10">
+                <TextBlock Text="{Binding LauncherVersion}" FontWeight="SemiBold" />
+                <CheckBox x:Name="LauncherStartupCheckToggle" Content="{Binding Text[LauncherCheckOnStartup]}" IsChecked="{Binding CheckLauncherUpdatesOnStartup}" />
+                <TextBlock Text="{Binding Text[LauncherCheckOnStartupHint]}" Classes="muted" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding LauncherUpdate.Status}" TextWrapping="Wrap" />
+                <WrapPanel>
+                  <Button Content="{Binding Text[LauncherUpdateCheck]}" Command="{Binding CheckLauncherUpdateCommand}" IsEnabled="{Binding IsIdle}" Margin="0,0,12,8" />
+                  <Button Classes="primary" Content="{Binding LauncherUpdate.ActionLabel}" Command="{Binding LauncherUpdateActionCommand}" IsVisible="{Binding LauncherUpdate.HasUpdate}" IsEnabled="{Binding IsIdle}" Margin="0,0,0,8" />
+                </WrapPanel>
+              </StackPanel>
+          </Border>
           <Border Classes="panel" Margin="0,0,8,0" VerticalAlignment="Top">
               <StackPanel Spacing="10">
                 <TextBlock Text="{Binding Text[FileManager]}" FontWeight="SemiBold" />

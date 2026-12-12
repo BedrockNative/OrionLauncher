@@ -22,6 +22,7 @@ public sealed class LauncherServices : IAsyncDisposable
     public InstanceService Instances { get; }
     public VersionCatalog Catalog { get; }
     public RuntimeManager Runtimes { get; }
+    public LauncherUpdater LauncherUpdates { get; }
     public AccountService Account { get; }
     public GameLauncher Games { get; }
     public Orion.Infrastructure.Content.InstanceContentService Content { get; }
@@ -48,6 +49,9 @@ public sealed class LauncherServices : IAsyncDisposable
         Avatars = new(pictures, Path.Combine(paths.Cache, "xbox-avatars"));
         var releases = new GitHubReleaseClient(http, Path.Combine(paths.Cache, "releases"));
         Runtimes = new(paths, releases, new(downloads), Path.Combine(AppContext.BaseDirectory, "runtimes"));
+        LauncherUpdates = new(releases, new(downloads), http,
+            LauncherUpdater.Detect(Environment.GetEnvironmentVariable("APPIMAGE"), AppContext.BaseDirectory),
+            LauncherUpdater.CurrentVersion(), paths.Logs);
         var runner = new ProcessRunner(supervisorCommand ?? command);
         var environment = new XodusEnvironment(paths);
         Xodus = new(paths, environment, runner);

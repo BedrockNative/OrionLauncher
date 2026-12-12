@@ -46,6 +46,7 @@ public partial class App : Avalonia.Application
             TrayIcon.SetIcons(this, new TrayIcons { tray });
             model.Text.PropertyChanged += (_, _) => { show.Header = model.Text["Show"]; exit.Header = model.Text["Quit"]; };
             model.AttentionRequested += Reveal;
+            model.RestartForUpdateRequested += prepared => RestartForUpdateAsync(desktop, prepared);
             window.Closing += async (_, e) =>
             {
                 if (quitting) return;
@@ -73,6 +74,7 @@ public partial class App : Avalonia.Application
                 await ready;
                 model.StartXodusOnStartup();
                 _ = model.RuntimeUpdates.CheckOnStartupAsync(model.CheckRuntimeUpdatesOnStartup);
+                _ = model.LauncherUpdate.CheckOnStartupAsync(model.CheckLauncherUpdatesOnStartup);
                 await HandleAsync(Program.Request);
             };
         }
@@ -104,14 +106,38 @@ public partial class App : Avalonia.Application
                 Reveal();
                 if (!await window.ConfirmAsync(model.Text["ExitTitle"], model.Text["ExitText"], model.Text["Quit"], model.Text["Cancel"])) return;
             }
-            quitting = true;
-            await model.StopAllAsync();
-            // Finish asynchronous cleanup while the dispatcher can still process
-            // continuations. Program's finalizers safely await these same tasks.
-            await Program.Services.DisposeAsync();
-            await Program.Instance.DisposeAsync();
-            tray?.Dispose(); desktop.Shutdown();
+            await ShutdownAsync(desktop);
         }
         finally { quitDialog = false; }
+    }
+
+    private async Task RestartForUpdateAsync(IClassicDesktopStyleApplicationLifetime desktop, Orion.Infrastructure.Releases.PreparedLauncherUpdate prepared)
+    {
+        if (quitting || quitDialog) return;
+        quitDialog = true;
+        try
+        {
+            if (model.HasActivity && !await window.ConfirmAsync(model.Text["LauncherUpdateInstall"], model.Text["LauncherUpdateRestartText"],
+                    model.Text["LauncherUpdateInstall"], model.Text["Cancel"])) return;
+            await ShutdownAsync(desktop, () =>
+            {
+                // The helper waits for this process to exit before applying the update.
+                try { Program.Services.LauncherUpdates.Restart(prepared); }
+                catch (Exception error) { Console.Error.WriteLine("Orion update restart: " + error.Message); }
+            });
+        }
+        finally { quitDialog = false; }
+    }
+
+    private async Task ShutdownAsync(IClassicDesktopStyleApplicationLifetime desktop, Action? beforeExit = null)
+    {
+        quitting = true;
+        await model.StopAllAsync();
+        // Finish asynchronous cleanup while the dispatcher can still process
+        // continuations. Program's finalizers safely await these same tasks.
+        await Program.Services.DisposeAsync();
+        beforeExit?.Invoke();
+        await Program.Instance.DisposeAsync();
+        tray?.Dispose(); desktop.Shutdown();
     }
 }

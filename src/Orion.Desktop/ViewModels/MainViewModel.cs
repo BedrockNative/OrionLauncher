@@ -38,6 +38,7 @@ public partial class MainViewModel : ObservableObject
     public InstanceLogViewModel Log { get; }
     public ThemeSettingsViewModel Appearance { get; }
     public RuntimeUpdatesViewModel RuntimeUpdates { get; }
+    public LauncherUpdateViewModel LauncherUpdate { get; }
     public ContentLibraryViewModel ContentLibrary { get; }
     public CurseForgeViewModel CurseForge { get; }
     public RtxViewModel Rtx { get; }
@@ -52,6 +53,8 @@ public partial class MainViewModel : ObservableObject
     public void ReportFolderError(Exception error) => Dispatcher.UIThread.Post(() => SetError(error));
     public bool HasActivity => IsBusy || ContentLibrary.Busy || CurseForge.IsBusy || Rtx.Busy || games.Count != 0 || services.Downloads.HasPending;
     public event Action? AttentionRequested;
+    /// <summary>Raised with a verified update; the application exits and the helper restarts Orion.</summary>
+    public event Func<PreparedLauncherUpdate, Task>? RestartForUpdateRequested;
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsLibrary), nameof(IsAccount), nameof(IsSettings), nameof(IsAbout), nameof(IsDownloads), nameof(IsContent), nameof(IsCurseForge), nameof(IsRtx))]
     private string page = "library";
@@ -78,6 +81,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private int languageIndex;
     [ObservableProperty] private bool keepInBackground;
     [ObservableProperty] private bool checkRuntimeUpdatesOnStartup;
+    [ObservableProperty] private bool checkLauncherUpdatesOnStartup;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowLaunchOptions))] private LaunchOptionsViewModel? launchEditor;
     public bool ShowLaunchOptions => LaunchEditor is not null;
     [ObservableProperty] private LaunchOptionsViewModel creationEditor;
@@ -91,6 +95,8 @@ public partial class MainViewModel : ObservableObject
         keepInBackground = services.Settings.KeepInBackground;
         checkRuntimeUpdatesOnStartup = services.Settings.CheckRuntimeUpdatesOnStartup;
         RuntimeUpdates = new(Text, services.Runtimes.CheckForUpdatesAsync);
+        checkLauncherUpdatesOnStartup = services.Settings.CheckLauncherUpdatesOnStartup;
+        LauncherUpdate = new(Text, services.LauncherUpdates.Installation, services.LauncherUpdates.CheckAsync);
         fileManagerIndex = Math.Max(0, DesktopFolderLauncher.Options.ToList().FindIndex(o => o.Id == services.Settings.FileManager));
         Text.SetLanguage(services.Settings.Language);
         RefreshFileManagers();
@@ -121,6 +127,7 @@ public partial class MainViewModel : ObservableObject
     {
         await ReloadAsync(); await services.Instances.SynchronizeAsync(ct);
         await services.ContentLibrary.ListAsync(ct);
+        await Task.Run(services.LauncherUpdates.CleanupInterrupted, ct);
         try { SetAccounts(await services.Account.ReadInstalledAsync(ct)); }
         catch (IOException) { AccountStatus = Text["AccountsUnknown"]; }
         catch (System.Text.Json.JsonException) { AccountStatus = Text["AccountsUnknown"]; }
@@ -350,7 +357,7 @@ public partial class MainViewModel : ObservableObject
         var settings = new LauncherSettings(LanguageIndex == 1 ? "pt-BR" : "en-US", KeepInBackground,
             Appearance.SelectedMode.Id, Appearance.SelectedPalette.Id, Appearance.SelectedVisual.Id)
             { Appearance = Appearance.Advanced.Snapshot(), FileManager = SelectedFileManager,
-                CheckRuntimeUpdatesOnStartup = CheckRuntimeUpdatesOnStartup };
+                CheckRuntimeUpdatesOnStartup = CheckRuntimeUpdatesOnStartup, CheckLauncherUpdatesOnStartup = CheckLauncherUpdatesOnStartup };
         settingsSave.Queue(settings);
     }
     partial void OnLanguageIndexChanged(int value)
@@ -359,6 +366,7 @@ public partial class MainViewModel : ObservableObject
         RefreshFileManagers();
         Appearance.RefreshLabels();
         RuntimeUpdates.RefreshLabels();
+        LauncherUpdate.RefreshLabels();
         ContentLibrary.RefreshLabels();
         CurseForge.RefreshLabels();
         Rtx.RefreshLabels();
@@ -372,7 +380,26 @@ public partial class MainViewModel : ObservableObject
         if (!value) RuntimeUpdates.Cancel();
         QueueSettings();
     }
+    partial void OnCheckLauncherUpdatesOnStartupChanged(bool value)
+    {
+        if (!value) LauncherUpdate.Cancel();
+        QueueSettings();
+    }
     partial void OnFileManagerIndexChanged(int value) => QueueSettings();
+    [RelayCommand] private Task CheckLauncherUpdateAsync() => LauncherUpdate.CheckNowAsync();
+    [RelayCommand] private async Task LauncherUpdateActionAsync()
+    {
+        if (LauncherUpdate.Update is not { Available: true } update) return;
+        if (!update.Installation.CanUpdate) { await GuardAsync(() => dialogs.OpenWebLinkAsync(update.Release.Page)); return; }
+        PreparedLauncherUpdate? prepared = null;
+        await WorkAsync(async ct =>
+        {
+            if (games.Count != 0) throw new InvalidOperationException(Text["LauncherUpdateBusy"]);
+            await LauncherUpdate.StopAsync();
+            prepared = await services.LauncherUpdates.PrepareAsync(update, Reporter(), ct);
+        }, preserveStatus: true);
+        if (prepared is not null && RestartForUpdateRequested is { } restart) await restart(prepared);
+    }
     [RelayCommand] private void RefreshFileManagers()
     {
         var launcher = new DesktopFolderLauncher();
@@ -496,6 +523,7 @@ public partial class MainViewModel : ObservableObject
         stopping = true;
         startupServices.Cancel();
         await RuntimeUpdates.StopAsync();
+        await LauncherUpdate.StopAsync();
         await settingsSave.FlushAsync();
         await ContentLibrary.StopAsync();
         await CurseForge.StopAsync();

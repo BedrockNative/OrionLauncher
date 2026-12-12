@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.7
+
+Self-update from the latest GitHub release for AppImage and portable installations:
+[English](docs/en_US/changelog/release/v1.0.7.md) ·
+[Português (Brasil)](docs/pt_BR/changelog/release/v1.0.7.md).
+
 ## 1.0.6
 
 Automatic sign-out and sign-in when Microsoft rejects the stored device token:

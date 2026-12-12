@@ -337,5 +337,17 @@
   "SessionRenewing": "Sua sessão Microsoft foi recusada. O Orion está saindo da conta neste perfil e abrindo o login da Microsoft para renová-la. As outras contas salvas também precisarão entrar de novo; os jogos instalados são mantidos.",
   "SessionExpiredRunning": "O Xodus não conseguiu renovar sua sessão Microsoft, então o Minecraft não consegue fazer login. Para entrar novamente, o Orion vai fechar os jogos em execução, sair da conta neste perfil e abrir o login da Microsoft. As outras contas salvas também precisarão entrar de novo. Os jogos instalados serão mantidos.",
   "SignInAgain": "Entrar novamente",
-  "Later": "Agora não"
+  "Later": "Agora não",
+  "LauncherUpdateChecking": "Verificando atualizações do Orion…",
+  "LauncherUpdateAvailable": "O Orion {0} está disponível (você tem a {1}). O Orion baixa e verifica a atualização e reinicia para concluir.",
+  "LauncherUpdateManaged": "O Orion {0} está disponível (você tem a {1}). Esta cópia é gerenciada pelo seu gerenciador de pacotes; atualize por ele.",
+  "LauncherUpToDate": "O Orion está atualizado.",
+  "LauncherUpdateFailed": "Não foi possível verificar atualizações do Orion.",
+  "LauncherUpdateInstall": "Atualizar e reiniciar",
+  "LauncherUpdateOpen": "Ver release",
+  "LauncherUpdateCheck": "Verificar atualizações do Orion",
+  "LauncherCheckOnStartup": "Verificar atualizações do Orion ao iniciar",
+  "LauncherCheckOnStartupHint": "Consulta o GitHub em segundo plano ao abrir o Orion. A atualização só é instalada ao selecionar Atualizar e reiniciar.",
+  "LauncherUpdateBusy": "Feche os jogos em execução antes de atualizar o Orion.",
+  "LauncherUpdateRestartText": "O Orion vai fechar para concluir a atualização e abrir de novo. Downloads serão pausados e retomados na próxima vez."
 }
