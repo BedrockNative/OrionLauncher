@@ -101,6 +101,12 @@
       <Border IsVisible="{Binding HasError}" Background="{DynamicResource OrionErrorSurfaceBrush}" BorderBrush="{DynamicResource OrionErrorBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,18">
         <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource OrionErrorTextBrush}" /><Button Grid.Column="1" Content="×" Command="{Binding DismissErrorCommand}" Classes="subtle" /></Grid>
       </Border>
+      <Border x:Name="LauncherUpdateBanner" IsVisible="{Binding LauncherUpdate.HasUpdate}" Background="{DynamicResource OrionMaterialBrush}" BorderBrush="{DynamicResource OrionBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,18">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{Binding LauncherUpdate.Status}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0" />
+          <Button Grid.Column="1" Classes="primary" Content="{Binding LauncherUpdate.ActionLabel}" Command="{Binding LauncherUpdateActionCommand}" IsEnabled="{Binding IsIdle}" />
+        </Grid>
+      </Border>
       <Border IsVisible="{Binding RuntimeUpdates.HasUpdates}" Background="{DynamicResource OrionMaterialBrush}" BorderBrush="{DynamicResource OrionBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,18">
         <Grid ColumnDefinitions="*,Auto">
           <TextBlock Text="{Binding RuntimeUpdates.Status}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0" />

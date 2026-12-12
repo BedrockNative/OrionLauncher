@@ -337,5 +337,17 @@
   "SessionRenewing": "Your Microsoft session was rejected. Orion is signing out of this profile and opening the Microsoft sign-in to renew it. Other saved accounts will also need to sign in again; installed games are kept.",
   "SessionExpiredRunning": "Xodus could not renew your Microsoft session, so Minecraft cannot sign in. To sign in again, Orion will close the running games, sign out of this profile and open the Microsoft sign-in. Other saved accounts will also need to sign in again. Installed games are kept.",
   "SignInAgain": "Sign in again",
-  "Later": "Later"
+  "Later": "Later",
+  "LauncherUpdateChecking": "Checking for Orion updates…",
+  "LauncherUpdateAvailable": "Orion {0} is available (you have {1}). Orion downloads and verifies it, then restarts to finish.",
+  "LauncherUpdateManaged": "Orion {0} is available (you have {1}). This copy is managed by your package manager; update it there.",
+  "LauncherUpToDate": "Orion is up to date.",
+  "LauncherUpdateFailed": "Could not check for Orion updates.",
+  "LauncherUpdateInstall": "Update and restart",
+  "LauncherUpdateOpen": "View release",
+  "LauncherUpdateCheck": "Check for Orion updates",
+  "LauncherCheckOnStartup": "Check for Orion updates on startup",
+  "LauncherCheckOnStartupHint": "Checks GitHub in the background when Orion opens. The update is installed only when you select Update and restart.",
+  "LauncherUpdateBusy": "Close running games before updating Orion.",
+  "LauncherUpdateRestartText": "Orion will close to finish the update and open again. Downloads will pause and resume next time."
 }
