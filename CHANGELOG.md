@@ -2,7 +2,7 @@
 
 ## 1.0.6 (in development)
 
-Sign in again when Microsoft rejects the stored device token during sign-in:
+Automatic sign-out and sign-in when Microsoft rejects the stored device token:
 [English](docs/en_US/changelog/release/v1.0.6.md) ·
 [Português (Brasil)](docs/pt_BR/changelog/release/v1.0.6.md).
 

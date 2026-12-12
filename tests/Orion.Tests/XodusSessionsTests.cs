@@ -216,7 +216,7 @@ public sealed class XodusSessionsTests
         // A synthetic CLI reproduces the Xodus panic for a rejected device token; no real account is used.
         await Executable(Path.Combine(runtime.Directory, "xodus-cli"), """
             #!/bin/sh
-            printf '%s\n' "$1" >> "$XODUS_CONFIG_DIR/commands"
+            echo "$@" >> "$XODUS_CONFIG_DIR/commands"
             if [ "$1" = login ]; then
                 echo "thread 'main' (5944) panicked at crates/xodus-cli/src/commands/login.rs:21:10:" >&2
                 echo 'failed to login: Custom { kind: Other, error: "Error deserializing response Custom(\"missing field `wsa:Action`\")" }' >&2
@@ -233,7 +233,7 @@ public sealed class XodusSessionsTests
         await Assert.ThrowsAsync<XodusSessionExpiredException>(() => accounts.LoginAsync(null, timeout.Token));
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => accounts.RenewSignInAsync(null, timeout.Token));
         Assert.IsNotType<XodusSessionExpiredException>(error);
-        Assert.Equal(["login", "logout", "login"], File.ReadAllLines(Path.Combine(dir.Paths.XodusProfile, "commands")));
+        Assert.Equal(["login", "logout", "login", "logout --device", "login"], File.ReadAllLines(Path.Combine(dir.Paths.XodusProfile, "commands")));
     }
 
     [Fact]

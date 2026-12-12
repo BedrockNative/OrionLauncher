@@ -334,7 +334,7 @@
   "RuntimeCheckFailed": "Could not check updates for:",
   "SessionExpired": "Your Microsoft session expired. Sign in again to play online.",
   "SessionExpiredTitle": "Sign in again",
-  "SessionExpiredText": "Xodus could not renew your Microsoft session, so Minecraft cannot sign in. Orion will sign out of this profile and open the Microsoft sign-in. Other saved accounts will also need to sign in again. Installed games are kept.",
+  "SessionRenewing": "Your Microsoft session was rejected. Orion is signing out of this profile and opening the Microsoft sign-in to renew it. Other saved accounts will also need to sign in again; installed games are kept.",
   "SessionExpiredRunning": "Xodus could not renew your Microsoft session, so Minecraft cannot sign in. To sign in again, Orion will close the running games, sign out of this profile and open the Microsoft sign-in. Other saved accounts will also need to sign in again. Installed games are kept.",
   "SignInAgain": "Sign in again",
   "Later": "Later"

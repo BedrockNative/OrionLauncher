@@ -230,7 +230,7 @@ public partial class MainViewModel : ObservableObject
             }
             SetAccounts(await services.Account.RefreshAsync(Reporter(), ct));
         });
-        // Prompt after WorkAsync released the busy state, so the renewal can run.
+        // Renew after WorkAsync released the busy state, so the renewal can run.
         if (sessionExpired) await PromptSessionRenewalAsync();
     }
     [RelayCommand] private Task LogoutAsync() => WorkAsync(async ct =>
@@ -254,10 +254,17 @@ public partial class MainViewModel : ObservableObject
         sessionPromptOpen = true;
         try
         {
-            AccountStatus = Text["SessionExpired"];
             AttentionRequested?.Invoke();
-            var running = games.Count != 0;
-            if (!await dialogs.ConfirmAsync(Text["SessionExpiredTitle"], Text[running ? "SessionExpiredRunning" : "SessionExpiredText"],
+            if (games.Count == 0)
+            {
+                // Nothing to interrupt: discard the rejected tokens and open the sign-in right away.
+                AccountStatus = Text["SessionRenewing"];
+                await RenewSignInAsync();
+                return;
+            }
+            // Renewal restarts every Xodus service, which would end running games; ask first.
+            AccountStatus = Text["SessionExpired"];
+            if (!await dialogs.ConfirmAsync(Text["SessionExpiredTitle"], Text["SessionExpiredRunning"],
                     Text["SignInAgain"], Text["Later"]) || stopping) return;
             // Signing in again restarts every Xodus service, so the user chose to close the
             // games that cannot reach Microsoft services anyway.
