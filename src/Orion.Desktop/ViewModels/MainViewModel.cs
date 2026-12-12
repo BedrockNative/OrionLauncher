@@ -219,7 +219,15 @@ public partial class MainViewModel : ObservableObject
         {
             InvalidateAccounts();
             try { await services.Account.LoginAsync(Reporter(), ct); }
-            catch (XodusSessionExpiredException) { sessionExpired = true; return; }
+            catch (Exception error) when (error is not OperationCanceledException)
+            {
+                // A failed sign-in leaves saved accounts untouched; show them again
+                // instead of the locked-keyring hint, then report the failure.
+                try { SetAccounts(await services.Account.RefreshAsync(Reporter(), ct)); }
+                catch (Exception refresh) when (refresh is IOException or InvalidOperationException or System.Text.Json.JsonException) { }
+                if (error is XodusSessionExpiredException) { sessionExpired = true; return; }
+                throw;
+            }
             SetAccounts(await services.Account.RefreshAsync(Reporter(), ct));
         });
         // Prompt after WorkAsync released the busy state, so the renewal can run.
