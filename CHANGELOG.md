@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.7 (in development)
+## 1.0.7
 
 Self-update from the latest GitHub release for AppImage and portable installations:
 [English](docs/en_US/changelog/release/v1.0.7.md) ·
