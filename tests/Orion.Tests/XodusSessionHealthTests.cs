@@ -17,6 +17,14 @@ public sealed class XodusSessionHealthTests
     public void RecognizesOnlyTheRejectedSessionPanic(string output, bool expired) =>
         Assert.Equal(expired, XodusSessionHealth.IndicatesExpiredSession(output));
 
+    [Theory]
+    [InlineData("failed to login: Custom { kind: Other, error: \"Error deserializing response Custom(\\\"missing field `wsa:Action`\\\")\" }", true)]
+    [InlineData("thread 'main' (5944) panicked at crates/xodus-cli/src/commands/login.rs:21:10:", false)]
+    [InlineData("Didn't log in", false)]
+    [InlineData("failed to login: Custom { kind: Other, error: \"dns error\" }", false)]
+    public void RecognizesOnlyTheRejectedLoginPanic(string output, bool rejected) =>
+        Assert.Equal(rejected, XodusSessionHealth.IndicatesRejectedLogin(output));
+
     [Fact]
     public async Task ServiceReportsAnExpiredSessionOnceAndSessionsNameTheAccount()
     {

@@ -209,6 +209,34 @@ public sealed class XodusSessionsTests
     }
 
     [Fact]
+    public async Task RejectedLoginAsksToRenewAndARenewalDoesNotLoop()
+    {
+        using var dir = new TestDirectory();
+        var runtime = await Runtime(dir);
+        // A synthetic CLI reproduces the Xodus panic for a rejected device token; no real account is used.
+        await Executable(Path.Combine(runtime.Directory, "xodus-cli"), """
+            #!/bin/sh
+            printf '%s\n' "$1" >> "$XODUS_CONFIG_DIR/commands"
+            if [ "$1" = login ]; then
+                echo "thread 'main' (5944) panicked at crates/xodus-cli/src/commands/login.rs:21:10:" >&2
+                echo 'failed to login: Custom { kind: Other, error: "Error deserializing response Custom(\"missing field `wsa:Action`\")" }' >&2
+                exit 101
+            fi
+            """);
+        using var http = new HttpClient(new ReleaseTests.Handler(_ => throw new InvalidOperationException("No network")));
+        var runtimes = new RuntimeManager(dir.Paths, new NoReleases(), new(http), Path.Combine(dir.Root, "bundle"));
+        var runner = new ProcessRunner();
+        await using var sessions = new XodusSessions(dir.Paths, runner);
+        await using var management = new XodusService(dir.Paths, new(dir.Paths), runner);
+        var accounts = new AccountService(dir.Paths, runtimes, runner, new(dir.Paths), management, sessions);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        await Assert.ThrowsAsync<XodusSessionExpiredException>(() => accounts.LoginAsync(null, timeout.Token));
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => accounts.RenewSignInAsync(null, timeout.Token));
+        Assert.IsNotType<XodusSessionExpiredException>(error);
+        Assert.Equal(["login", "logout", "login"], File.ReadAllLines(Path.Combine(dir.Paths.XodusProfile, "commands")));
+    }
+
+    [Fact]
     public async Task GameLaunchReusesStartupServiceAndRunsNoPreparatoryWineCommand()
     {
         using var dir = new TestDirectory();

@@ -212,11 +212,19 @@ public partial class MainViewModel : ObservableObject
     public Task RetryDownloadAsync(Guid id) => GuardAsync(() => services.Downloads.RetryAsync(id));
     public Task ShowDownloadLogAsync(InstallationJob job) => Log.OpenAsync(job.Instance.Name, services.Paths.InstanceLog(job.Id));
 
-    [RelayCommand] private Task LoginAsync() => WorkAsync(async ct =>
+    [RelayCommand] private async Task LoginAsync()
     {
-        InvalidateAccounts(); await services.Account.LoginAsync(Reporter(), ct);
-        SetAccounts(await services.Account.RefreshAsync(Reporter(), ct));
-    });
+        var sessionExpired = false;
+        await WorkAsync(async ct =>
+        {
+            InvalidateAccounts();
+            try { await services.Account.LoginAsync(Reporter(), ct); }
+            catch (XodusSessionExpiredException) { sessionExpired = true; return; }
+            SetAccounts(await services.Account.RefreshAsync(Reporter(), ct));
+        });
+        // Prompt after WorkAsync released the busy state, so the renewal can run.
+        if (sessionExpired) await PromptSessionRenewalAsync();
+    }
     [RelayCommand] private Task LogoutAsync() => WorkAsync(async ct =>
     {
         RequireNoGames(); InvalidateAccounts(); await services.Account.LogoutAsync(Reporter(), ct);
